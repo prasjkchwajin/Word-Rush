@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Word Rush - Match Picture to Word</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #1b7b9e 0%, #0f5b75 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI Emoji', cursive, sans-serif;
+            padding: 10px;
+        }
+
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1b6b8e 0%, #0a3a4a 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .start-screen.hide {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .start-card {
+            background: linear-gradient(145deg, #ffefc0, #ffdd99);
+            border-radius: 80px;
+            padding: 40px 50px;
+            text-align: center;
+            box-shadow: 0 30px 50px rgba(0,0,0,0.4);
+            max-width: 90vw;
+            width: 500px;
+            animation: bounceIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .start-card h1 {
+            font-size: 3rem;
+            margin: 0;
+            color: #d2691e;
+            text-shadow: 3px 3px 0 #ffcc66;
+            letter-spacing: 8px;
+        }
+
+        .start-card .sub {
+            font-size: 1rem;
+            color: #a5551a;
+            margin: 10px 0;
+        }
+
+        .start-card .instruction {
+            background: #fff8e8;
+            border-radius: 40px;
+            padding: 15px;
+            margin: 20px 0;
+            font-size: 0.85rem;
+            text-align: left;
+            color: #5a3a1a;
+        }
+
+        .start-card .instruction p {
+            margin: 8px 0;
+        }
+
+        .start-btn {
+            background: #6b9e5c;
+            color: white;
+            font-size: 1.8rem;
+            padding: 15px 40px;
+            box-shadow: 0 8px 0 #3d6b2e;
+            margin-top: 10px;
+            animation: pulse 1s infinite;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+        }
+
+        .start-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #3d6b2e;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); background: #8bc47a; }
+            100% { transform: scale(1); }
+        }
+
+        .game-container {
+            background: #ffdd99;
+            border-radius: 50px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.4);
+            padding: 15px 20px 20px 20px;
+            width: 1200px;
+            max-width: 98vw;
+            display: none;
+        }
+
+        .game-container.visible {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            background: #5e3a1c;
+            border-radius: 100px;
+            padding: 5px 12px;
+            margin: 10px 0;
+            color: #ffefb9;
+            font-weight: bold;
+            font-size: 0.8rem;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .score-box, .target-box, .combo-box, .timer-box {
+            background: #2e241f;
+            padding: 3px 12px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .combo-box { background: #d4781e; }
+        .timer-box { background: #2e6b8f; }
+
+        .target-area {
+            background: #bfa27b;
+            border-radius: 50px;
+            padding: 20px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .target-word {
+            background: #fff7e8;
+            border-radius: 50px;
+            padding: 20px 30px;
+            font-size: 3rem;
+            font-weight: bold;
+            color: #c94f0b;
+            text-transform: uppercase;
+            display: inline-block;
+            box-shadow: inset 0 -3px 0 #e0ba7c, 0 5px 0 #a1622c;
+        }
+
+        .gameplay-area {
+            background: #fceeca;
+            border-radius: 40px;
+            margin: 8px 0;
+            height: 420px;
+            overflow: hidden;
+            border: 4px solid #efc482;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #fffaec;
+            cursor: pointer;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+
+        button {
+            font-size: 0.8rem;
+            font-family: inherit;
+            font-weight: bold;
+            background: #f4c542;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #a55117;
+            transition: 0.05s linear;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #a55117;
+        }
+
+        .urgent-btn {
+            background: #ff8c42;
+            color: white;
+        }
+
+        .candy-rain-btn {
+            background: #9b59b6;
+            color: white;
+            box-shadow: 0 4px 0 #6c3483;
+        }
+
+        .exit-btn {
+            background: #2e6b8f;
+            color: white;
+        }
+
+        .message {
+            background: #fff1b5;
+            margin-top: 10px;
+            border-radius: 40px;
+            padding: 8px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #b6490e;
+            text-align: center;
+        }
+
+        .teacher-btn {
+            background: #2e6b8f;
+            color: white;
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            z-index: 100;
+            font-size: 0.75rem;
+            padding: 6px 12px;
+            opacity: 0.6;
+            cursor: pointer;
+        }
+
+        .teacher-btn:hover {
+            opacity: 1;
+        }
+
+        .teacher-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .teacher-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .teacher-panel {
+            background: linear-gradient(145deg, #ffefc0, #ffdd99);
+            border-radius: 50px;
+            padding: 25px;
+            max-width: 90vw;
+            width: 550px;
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .teacher-panel h2, .teacher-panel h3 {
+            color: #d2691e;
+            margin-bottom: 15px;
+        }
+
+        .close-teacher {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: #ffaa77;
+            font-size: 0.9rem;
+            padding: 5px 15px;
+            box-shadow: 0 2px 0 #a55117;
+        }
+
+        .word-list-teacher {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #fff8e8;
+            border-radius: 30px;
+            padding: 8px;
+            margin-top: 8px;
+        }
+
+        .word-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #ffe0b5;
+            margin: 5px 0;
+            padding: 8px 12px;
+            border-radius: 40px;
+        }
+
+        .word-item-image {
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            object-fit: cover;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: white;
+        }
+
+        .word-item-word {
+            flex: 1;
+            font-weight: bold;
+        }
+
+        .word-item .delete-btn, .word-item .set-target-btn {
+            padding: 4px 10px;
+            font-size: 0.7rem;
+            box-shadow: 0 2px 0 #a55117;
+        }
+
+        .image-upload-area {
+            border: 2px dashed #ffaa66;
+            border-radius: 30px;
+            padding: 10px;
+            text-align: center;
+            background: #fff8e8;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        .image-preview {
+            display: flex;
+            justify-content: center;
+            margin: 8px 0;
+        }
+
+        .image-preview img {
+            max-width: 70px;
+            max-height: 70px;
+            border-radius: 20px;
+            border: 3px solid #ffaa66;
+        }
+
+        .input-group {
+            margin-bottom: 10px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 8px;
+            border-radius: 30px;
+            border: 2px solid #ffcc88;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .password-input {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .password-input input {
+            padding: 10px;
+            font-size: 1rem;
+            text-align: center;
+            letter-spacing: 5px;
+        }
+
+        .victory-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1500;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .victory-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .victory-card {
+            background: linear-gradient(145deg, #ffefc0, #ffdd99);
+            border-radius: 70px;
+            padding: 30px 40px;
+            text-align: center;
+            max-width: 90vw;
+        }
+
+        .victory-card h2 {
+            font-size: 2.8rem;
+            margin: 0;
+            color: #d2691e;
+        }
+
+        .victory-stats {
+            background: #fff8e8;
+            border-radius: 50px;
+            padding: 15px 25px;
+            margin: 15px 0;
+        }
+
+        .victory-stats p {
+            font-size: 1.1rem;
+            margin: 8px 0;
+            color: #5a3a1a;
+        }
+
+        .victory-stats .big-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #ff6600;
+        }
+
+        .victory-card button {
+            font-size: 1.1rem;
+            padding: 10px 30px;
+            background: #6b9e5c;
+            color: white;
+        }
+
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+        .shake { animation: shake 0.2s ease-in-out; }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-80px) scale(1.3); }
+        }
+
+        @keyframes confetti {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1600;
+            animation: confetti 2s ease-out forwards;
+        }
+
+        @media (max-width: 800px) {
+            .target-word { font-size: 1.5rem; padding: 12px 20px; }
+            .start-card h1 { font-size: 2rem; }
+            .start-btn { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="start-screen">
+    <div class="start-card">
+        <div class="big-icon">📖🖼️</div>
+        <h1>WORD RUSH</h1>
+        <div class="sub">Match the Picture to the Word</div>
+        <div class="instruction">
+            <p>📖 <strong>How to Play:</strong></p>
+            <p>🎯 A word appears at the top</p>
+            <p>🖼️ Pictures fall from above</p>
+            <p>✅ Click the picture that matches the word!</p>
+            <p>🔥 Quick clicks = COMBO = Bonus points!</p>
+            <p>🏆 Reach 15 points to WIN!</p>
+        </div>
+        <button class="start-btn" id="startGameBtn">START GAME</button>
+    </div>
+</div>
+
+<!-- GAME CONTAINER -->
+<div id="gameContainer" class="game-container">
+    <div class="stats">
+        <div class="score-box"><span>🏆 SCORE</span> <span id="scoreValue">0</span></div>
+        <div class="score-box"><span>✅ CORRECT</span> <span id="correctCount">0</span></div>
+        <div class="combo-box"><span>🔥 COMBO</span> <span id="comboValue">0</span></div>
+        <div class="timer-box"><span>⏱️ TIME</span> <span id="timerDisplay">0.0</span><span>s</span></div>
+        <div class="target-box"><span>🎯 GOAL</span> <span id="targetScore">15</span></div>
+    </div>
+
+    <div class="target-area">
+        <div class="target-word" id="targetWord">apple</div>
+    </div>
+
+    <div class="gameplay-area">
+        <canvas id="gameCanvas" width="800" height="420"></canvas>
+    </div>
+
+    <div class="controls">
+        <button id="candyRainBtn" class="candy-rain-btn">🎊 CANDY RAIN 🎊</button>
+        <button id="urgentBtn" class="urgent-btn">⚡ SUMMON ⚡</button>
+        <button id="exitBtn" class="exit-btn">🏠 EXIT</button>
+        <button id="resetBtn">🔄 NEW GAME</button>
+        <button id="easyBtn">🐢 SLOW MODE</button>
+        <button id="fastBtn">⚡ CRAZY MODE</button>
+    </div>
+    <div id="messageBox" class="message">✨ Click the picture that matches the word! Combo = Bonus! ✨</div>
+</div>
+
+<!-- TEACHER BUTTON -->
+<button id="teacherBtn" class="teacher-btn">🔧 TEACHER</button>
+
+<!-- TEACHER PANEL -->
+<div id="teacherOverlay" class="teacher-overlay">
+    <div class="teacher-panel">
+        <button id="closeTeacherBtn" class="close-teacher">✕ CLOSE</button>
+        
+        <div id="teacherLoginArea">
+            <h2>🔐 Teacher Access</h2>
+            <div class="password-input">
+                <input type="password" id="teacherPassword" placeholder="Enter Password" maxlength="10">
+            </div>
+            <button id="loginTeacherBtn" style="width:100%; background:#6b9e5c;">LOGIN</button>
+            <div id="loginError" class="login-error"></div>
+        </div>
+        
+        <div id="teacherContentArea" style="display:none;">
+            <h2>📚 Word Bank</h2>
+            
+            <h3>➕ ADD NEW WORD</h3>
+            <div class="add-word-form">
+                <div class="input-group">
+                    <label>📝 ENGLISH WORD</label>
+                    <input type="text" id="newWordInput" placeholder="e.g., cow, tiger">
+                </div>
+                <div class="input-group">
+                    <label>🖼️ UPLOAD PICTURE</label>
+                    <div class="image-upload-area" id="imageUploadArea">
+                        📸 Click or drag image here<br>
+                        <small>PNG, JPG, GIF, WebP</small>
+                        <input type="file" id="imageFileInput" accept="image/*" style="display:none">
+                    </div>
+                    <div class="image-preview" id="imagePreview" style="display:none;">
+                        <img id="previewImg" src="" alt="Preview">
+                    </div>
+                </div>
+                <button id="addWordBtn" style="width:100%; background:#6b9e5c; color:white;">➕ ADD WORD</button>
+            </div>
+
+            <h3>🎯 SET TARGET WORD</h3>
+            <div class="input-group" style="display:flex; gap:8px;">
+                <input type="text" id="targetWordInput" placeholder="Enter word to target">
+                <button id="setTargetBtn">SET TARGET</button>
+            </div>
+
+            <h3>📋 WORD LIST <span id="wordCountBadge"></span></h3>
+            <div class="word-list-teacher" id="wordListPanel"></div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <button id="resetDefaultBtn" style="background:#aaccaa;">📚 RESET DEFAULT</button>
+                <button id="clearAllBtn" style="background:#ffaa77;">🗑️ CLEAR ALL</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- VICTORY POPUP -->
+<div id="victoryOverlay" class="victory-overlay">
+    <div class="victory-card">
+        <div class="trophy">🏆🎉🏆</div>
+        <h2>VICTORY!</h2>
+        <div class="victory-stats">
+            <p>✅ CORRECT ANSWERS: <span class="big-number" id="finalCorrect">0</span></p>
+            <p>⏱️ TIME: <span class="big-number" id="finalTime">0.0</span> seconds</p>
+            <p>🔥 HIGHEST COMBO: <span class="big-number" id="finalCombo">0</span></p>
+            <p>⭐ TOTAL SCORE: <span class="big-number" id="finalScore">0</span></p>
+        </div>
+        <button id="playAgainBtn">PLAY AGAIN</button>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // TEACHER PASSWORD
+        const TEACHER_PASSWORD = "teacher123";
+        
+        // DEFAULT WORD LIBRARY
+        const DEFAULT_WORD_LIBRARY = {
+            "apple": { imgSrc: null, emoji: "🍎", name: "apple" },
+            "banana": { imgSrc: null, emoji: "🍌", name: "banana" },
+            "cat": { imgSrc: null, emoji: "🐱", name: "cat" },
+            "dog": { imgSrc: null, emoji: "🐶", name: "dog" },
+            "sun": { imgSrc: null, emoji: "☀️", name: "sun" },
+            "moon": { imgSrc: null, emoji: "🌙", name: "moon" },
+            "star": { imgSrc: null, emoji: "⭐", name: "star" },
+            "car": { imgSrc: null, emoji: "🚗", name: "car" }
+        };
+        
+        let wordLibrary = { ...DEFAULT_WORD_LIBRARY };
+        let allWords = Object.keys(wordLibrary);
+        let imageCache = {};
+        
+        // GAME SETTINGS
+        const TARGET_SCORE = 15;
+        let currentScore = 0;
+        let correctAnswers = 0;
+        let currentTargetWord = "apple";
+        let gameActive = true;
+        
+        // TIMER
+        let gameStartTime = null;
+        let timerInterval = null;
+        let finalElapsedTime = 0;
+        
+        // COMBO
+        let combo = 0;
+        let maxCombo = 0;
+        let lastClickTime = 0;
+        const COMBO_WINDOW = 1200;
+        
+        // FALLING ITEMS
+        let items = [];
+        let animationId = null;
+        let canvas = document.getElementById('gameCanvas');
+        let ctx = canvas.getContext('2d');
+        
+        const ITEM_RADIUS = 48;
+        let MAX_ITEMS = 15;
+        let lastTargetSpawnTime = Date.now();
+        let guaranteeTimer = null;
+        let spawnInterval = null;
+        let currentMode = "normal";
+        
+        // DOM ELEMENTS
+        const startScreen = document.getElementById('startScreen');
+        const gameContainer = document.getElementById('gameContainer');
+        const startBtn = document.getElementById('startGameBtn');
+        const exitBtn = document.getElementById('exitBtn');
+        const targetWordSpan = document.getElementById('targetWord');
+        
+        // EXIT TO MENU
+        function exitToMenu() {
+            if (spawnInterval) clearInterval(spawnInterval);
+            if (guaranteeTimer) clearInterval(guaranteeTimer);
+            if (timerInterval) clearInterval(timerInterval);
+            gameActive = false;
+            gameContainer.classList.remove('visible');
+            startScreen.classList.remove('hide');
+        }
+        exitBtn.addEventListener('click', exitToMenu);
+        
+        // START GAME
+        function startGame() {
+            startScreen.classList.add('hide');
+            gameContainer.classList.add('visible');
+            setTimeout(() => fullReset(), 100);
+        }
+        startBtn.addEventListener('click', startGame);
+        
+        // TIMER FUNCTIONS
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            gameStartTime = Date.now();
+            timerInterval = setInterval(() => {
+                if (gameActive && gameStartTime) {
+                    document.getElementById('timerDisplay').innerText = ((Date.now() - gameStartTime) / 1000).toFixed(1);
+                }
+            }, 100);
+        }
+        
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            if (gameStartTime) finalElapsedTime = (Date.now() - gameStartTime) / 1000;
+        }
+        
+        // IMAGE HANDLING
+        function resizeAndGetBase64(file, maxSize = 150) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxSize || height > maxSize) {
+                            if (width > height) {
+                                height = (height * maxSize) / width;
+                                width = maxSize;
+                            } else {
+                                width = (width * maxSize) / height;
+                                height = maxSize;
+                            }
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/png', 1.0));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        async function preloadImage(word) {
+            const data = wordLibrary[word];
+            if (!data) return null;
+            if (data.imgSrc && data.imgSrc.startsWith('data:')) {
+                if (imageCache[word]) return imageCache[word];
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => { imageCache[word] = img; resolve(img); };
+                    img.onerror = () => resolve(null);
+                    img.src = data.imgSrc;
+                });
+            }
+            return null;
+        }
+        
+        async function preloadAllImages() {
+            for (let word of allWords) await preloadImage(word);
+        }
+        
+        // CONFETTI
+        function createConfetti() {
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.width = (Math.random() * 10 + 5) + 'px';
+                confetti.style.height = (Math.random() * 15 + 5) + 'px';
+                confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 80%, 60%)`;
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0%';
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 2500);
+            }
+        }
+        
+        // VICTORY SCREEN
+        function showVictoryScreen() {
+            stopTimer();
+            gameActive = false;
+            if (spawnInterval) clearInterval(spawnInterval);
+            document.getElementById('finalCorrect').innerText = correctAnswers;
+            document.getElementById('finalTime').innerText = finalElapsedTime.toFixed(1);
+            document.getElementById('finalCombo').innerText = maxCombo;
+            document.getElementById('finalScore').innerText = currentScore;
+            document.getElementById('victoryOverlay').classList.add('show');
+            createConfetti();
+            if (navigator.vibrate) navigator.vibrate([100, 200, 100]);
+        }
+        
+        function hideVictoryScreen() {
+            document.getElementById('victoryOverlay').classList.remove('show');
+        }
+        
+        // STORAGE
+        function saveToLocalStorage() {
+            const toSave = {};
+            for (let word in wordLibrary) {
+                toSave[word] = { imgSrc: wordLibrary[word].imgSrc, emoji: wordLibrary[word].emoji, name: wordLibrary[word].name };
+            }
+            localStorage.setItem('pictureWordLibrary', JSON.stringify(toSave));
+        }
+        
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('pictureWordLibrary');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (Object.keys(parsed).length > 0) {
+                        wordLibrary = parsed;
+                        allWords = Object.keys(wordLibrary);
+                        Object.keys(imageCache).forEach(k => delete imageCache[k]);
+                        preloadAllImages();
+                        updateWordListUI();
+                        if (!wordLibrary[currentTargetWord] && allWords.length > 0) {
+                            currentTargetWord = allWords[0];
+                            updateTargetUI();
+                        }
+                        return true;
+                    }
+                } catch(e) {}
+            }
+            return false;
+        }
+        
+        // WORD MANAGEMENT
+        function clearAllWords() {
+            if (confirm("⚠️ CLEAR ALL will delete all words except one. Are you sure?")) {
+                const firstWord = allWords[0];
+                const firstWordData = wordLibrary[firstWord];
+                const newLibrary = {};
+                newLibrary[firstWord] = { imgSrc: firstWordData.imgSrc || null, emoji: firstWordData.emoji || "📦", name: firstWord };
+                wordLibrary = newLibrary;
+                allWords = Object.keys(wordLibrary);
+                imageCache = {};
+                if (!wordLibrary[currentTargetWord]) currentTargetWord = allWords[0];
+                preloadAllImages();
+                updateWordListUI();
+                updateTargetUI();
+                saveToLocalStorage();
+                showMessage("🗑️ All cleared! One word left.", 2000);
+                fullReset();
+            }
+        }
+        
+        function resetToDefault() {
+            wordLibrary = JSON.parse(JSON.stringify(DEFAULT_WORD_LIBRARY));
+            allWords = Object.keys(wordLibrary);
+            imageCache = {};
+            if (!wordLibrary[currentTargetWord]) currentTargetWord = allWords[0];
+            preloadAllImages();
+            updateWordListUI();
+            updateTargetUI();
+            saveToLocalStorage();
+            showMessage("📚 Default words restored!", 1500);
+            fullReset();
+        }
+        
+        async function addNewWord(word, imageBase64 = null) {
+            if (!word || word.trim() === "") {
+                showMessage("⚠️ Please enter a word!", 1000);
+                return false;
+            }
+            word = word.trim().toLowerCase();
+            if (wordLibrary[word]) {
+                showMessage(`⚠️ "${word}" already exists!`, 1500);
+                return false;
+            }
+            let emoji = imageBase64 ? "🖼️" : "📦";
+            wordLibrary[word] = { imgSrc: imageBase64 || null, emoji: emoji, name: word };
+            allWords = Object.keys(wordLibrary);
+            if (imageBase64) {
+                imageCache[word] = null;
+                await preloadImage(word);
+            }
+            updateWordListUI();
+            saveToLocalStorage();
+            showMessage(`✅ "${word}" added!`, 1200);
+            return true;
+        }
+        
+        function deleteWord(word) {
+            if (allWords.length <= 1) {
+                showMessage("⚠️ Keep at least one word!", 1000);
+                return;
+            }
+            delete wordLibrary[word];
+            delete imageCache[word];
+            allWords = Object.keys(wordLibrary);
+            if (currentTargetWord === word) currentTargetWord = allWords[0];
+            updateWordListUI();
+            updateTargetUI();
+            saveToLocalStorage();
+            showMessage(`🗑️ "${word}" deleted`, 1000);
+        }
+        
+        function updateWordListUI() {
+            const container = document.getElementById('wordListPanel');
+            if (!container) return;
+            document.getElementById('wordCountBadge').innerHTML = `(${allWords.length})`;
+            container.innerHTML = '';
+            for (let word of allWords) {
+                const data = wordLibrary[word];
+                const div = document.createElement('div');
+                div.className = 'word-item';
+                div.innerHTML = `
+                    ${data.imgSrc ? `<img class="word-item-image" src="${data.imgSrc}">` : `<div class="word-item-image">${data.emoji}</div>`}
+                    <span class="word-item-word">${word}</span>
+                    <button class="set-target-btn" data-word="${word}">🎯 TARGET</button>
+                    <button class="delete-btn" data-word="${word}">❌ DELETE</button>
+                `;
+                container.appendChild(div);
+            }
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteWord(btn.getAttribute('data-word'));
+                });
+            });
+            document.querySelectorAll('.set-target-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setTargetWord(btn.getAttribute('data-word'));
+                });
+            });
+        }
+        
+        function setTargetWord(word) {
+            if (!wordLibrary[word]) {
+                showMessage(`⚠️ "${word}" not found!`, 1200);
+                return false;
+            }
+            currentTargetWord = word;
+            updateTargetUI();
+            showMessage(`🎯 Target set to: ${word}!`, 1000);
+            return true;
+        }
+        
+        // GAME CORE - FALLING PICTURES
+        function addFallingItem(forceWord = null) {
+            if (!gameActive || items.length >= MAX_ITEMS + 8) return false;
+            let chosenWord = forceWord;
+            if (!chosenWord) {
+                if (Math.random() < 0.6) {
+                    chosenWord = currentTargetWord;
+                } else {
+                    const others = allWords.filter(w => w !== currentTargetWord);
+                    chosenWord = others.length ? others[Math.floor(Math.random() * others.length)] : currentTargetWord;
+                }
+            }
+            if (!wordLibrary[chosenWord]) return false;
+            const minX = ITEM_RADIUS + 10, maxX = canvas.width - ITEM_RADIUS - 10;
+            if (maxX <= minX) return false;
+            let speed = currentMode === "slow" ? 0.8 + Math.random() * 1.0 : (currentMode === "fast" ? 2.2 + Math.random() * 2.0 : 1.3 + Math.random() * 1.5);
+            items.push({ x: Math.random() * (maxX - minX) + minX, y: -ITEM_RADIUS - Math.random() * 50, wordKey: chosenWord, radius: ITEM_RADIUS, speed: speed });
+            if (chosenWord === currentTargetWord) lastTargetSpawnTime = Date.now();
+            return true;
+        }
+        
+        function candyRain(count = 10) {
+            if (!gameActive) { showMessage("Game over! Click NEW GAME.", 1000); return; }
+            let added = 0;
+            for (let i = 0; i < count && items.length < MAX_ITEMS + 10; i++) {
+                addFallingItem();
+                added++;
+            }
+            showMessage(`🎊 CANDY RAIN! ${added} items dropped! 🎊`, 1500);
+            if (navigator.vibrate) navigator.vibrate(100);
+        }
+        
+        function spawnUrgentItem() {
+            if (!gameActive) { showMessage("Game over! Click NEW GAME.", 1000); return; }
+            addFallingItem(currentTargetWord);
+            showMessage(`🌟 A "${currentTargetWord}" appeared! Click it! 🌟`, 1300);
+            if (navigator.vibrate) navigator.vibrate(50);
+        }
+        
+        function updateItems() {
+            for (let item of items) item.y += item.speed;
+            items = items.filter(item => item.y - item.radius < canvas.height);
+        }
+        
+        async function drawCanvas() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#faf2cf";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#c8e0a0";
+            ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            
+            for (let item of items) {
+                const data = wordLibrary[item.wordKey];
+                if (!data) continue;
+                const r = item.radius;
+                
+                ctx.shadowBlur = 6;
+                ctx.beginPath();
+                ctx.arc(item.x, item.y, r-2, 0, Math.PI*2);
+                if (item.wordKey === currentTargetWord) {
+                    ctx.fillStyle = "#fff5cc";
+                    ctx.fill();
+                    ctx.strokeStyle = "#ffaa44";
+                    ctx.lineWidth = 5;
+                    ctx.shadowBlur = 12;
+                    ctx.shadowColor = "#ffaa66";
+                } else {
+                    ctx.fillStyle = "#ffe6b3";
+                    ctx.fill();
+                    ctx.strokeStyle = "#cb7b3c";
+                    ctx.lineWidth = 3;
+                }
+                ctx.stroke();
+                
+                if (data.imgSrc) {
+                    let img = imageCache[item.wordKey];
+                    if (!img) img = await preloadImage(item.wordKey);
+                    if (img && img.complete && img.naturalWidth > 0) {
+                        const size = r * 1.5;
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(item.x, item.y, r-4, 0, Math.PI*2);
+                        ctx.clip();
+                        ctx.drawImage(img, item.x - size/2, item.y - size/2, size, size);
+                        ctx.restore();
+                    } else {
+                        ctx.font = `${r+16}px "Segoe UI Emoji"`;
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "middle";
+                        ctx.fillText(data.emoji, item.x, item.y);
+                    }
+                } else {
+                    ctx.font = `${r+16}px "Segoe UI Emoji"`;
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(data.emoji, item.x, item.y);
+                }
+            }
+            ctx.shadowBlur = 0;
+        }
+        
+        function gameLoop() {
+            if (!canvas.isConnected) return;
+            updateItems();
+            drawCanvas();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+        
+        function startSpawning() {
+            if (spawnInterval) clearInterval(spawnInterval);
+            let interval = currentMode === "slow" ? 1300 : (currentMode === "fast" ? 400 : 800);
+            spawnInterval = setInterval(() => {
+                if (gameActive && canvas.width > 0 && items.length < MAX_ITEMS + 5) {
+                    let count = currentMode === "fast" ? Math.floor(Math.random() * 2) + 2 : (Math.random() < 0.3 ? 2 : 1);
+                    for (let i = 0; i < count; i++) addFallingItem();
+                }
+            }, interval);
+        }
+        
+        function startGuaranteeCheck() {
+            if (guaranteeTimer) clearInterval(guaranteeTimer);
+            guaranteeTimer = setInterval(() => {
+                if (!gameActive) return;
+                if (Date.now() - lastTargetSpawnTime > 6000) {
+                    if (!items.some(i => i.wordKey === currentTargetWord) && items.length < MAX_ITEMS + 5) {
+                        addFallingItem(currentTargetWord);
+                        showMessage(`🎁 Helper sent a "${currentTargetWord}"! Catch it!`, 1200);
+                    } else lastTargetSpawnTime = Date.now();
+                }
+            }, 2000);
+        }
+        
+        function showFloatyEffect(x, y, text, color="#ffaa33") {
+            const div = document.createElement('div');
+            div.textContent = text;
+            div.style.cssText = `position:fixed; left:${x-30}px; top:${y-40}px; font-size:1.8rem; font-weight:bold; color:${color}; text-shadow:2px 2px 0 white; pointer-events:none; z-index:1000; animation:floatUp 0.4s ease-out forwards;`;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 500);
+        }
+        
+        function processCombo(screenX, screenY) {
+            const now = Date.now();
+            if (now - lastClickTime < COMBO_WINDOW) {
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+                showFloatyEffect(screenX, screenY, `🔥 ${combo} COMBO! 🔥`, "#ff6600");
+                let bonus = Math.floor(combo / 2);
+                if (bonus > 0) {
+                    currentScore += bonus;
+                    updateScoreUI();
+                    showMessage(`🎉 ${combo} COMBO! +${bonus} BONUS! 🎉`, 600);
+                }
+            } else { combo = 1; showFloatyEffect(screenX, screenY, "+1", "#44aa44"); }
+            lastClickTime = now;
+            document.getElementById('comboValue').innerText = combo;
+            return combo;
+        }
+        
+        function resetCombo() { if (combo > 0) { combo = 0; document.getElementById('comboValue').innerText = "0"; } }
+        
+        function handleCanvasClick(e) {
+            if (!gameActive) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+            let clientX, clientY;
+            if (e.touches) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; e.preventDefault(); }
+            else { clientX = e.clientX; clientY = e.clientY; }
+            let canvasX = (clientX - rect.left) * scaleX, canvasY = (clientY - rect.top) * scaleY;
+            for (let i = items.length-1; i >= 0; i--) {
+                const item = items[i];
+                if (Math.hypot(canvasX - item.x, canvasY - item.y) < item.radius + 12) {
+                    if (navigator.vibrate) navigator.vibrate(30);
+                    if (item.wordKey === currentTargetWord) {
+                        processCombo((item.x/scaleX)+rect.left, (item.y/scaleY)+rect.top);
+                        currentScore++; correctAnswers++;
+                        updateScoreUI();
+                        items.splice(i,1);
+                        lastTargetSpawnTime = Date.now();
+                        document.querySelector('.target-word').classList.add('shake');
+                        setTimeout(() => document.querySelector('.target-word').classList.remove('shake'), 200);
+                        if (currentScore >= TARGET_SCORE) gameWin();
+                        else pickNewRandomWord();
+                    } else {
+                        resetCombo();
+                        showMessage(`🙊 Target is "${currentTargetWord}"! Try again!`, 700);
+                        let tw = document.querySelector('.target-word');
+                        tw.style.background = "#ffcccc";
+                        setTimeout(() => tw.style.background = "", 250);
+                    }
+                    break;
+                }
+            }
+        }
+        
+        function pickNewRandomWord() {
+            let newWord = currentTargetWord;
+            while (newWord === currentTargetWord && allWords.length > 1) newWord = allWords[Math.floor(Math.random() * allWords.length)];
+            currentTargetWord = newWord;
+            updateTargetUI();
+        }
+        
+        function updateTargetUI() {
+            targetWordSpan.innerText = currentTargetWord.toUpperCase();
+        }
+        
+        function updateScoreUI() {
+            document.getElementById('scoreValue').innerText = currentScore;
+            document.getElementById('correctCount').innerText = correctAnswers;
+        }
+        
+        function gameWin() {
+            gameActive = false;
+            if (spawnInterval) clearInterval(spawnInterval);
+            stopTimer();
+            showVictoryScreen();
+        }
+        
+        function showMessage(msg, duration) {
+            const box = document.getElementById('messageBox');
+            box.innerHTML = msg;
+            setTimeout(() => { if(gameActive) box.innerHTML = "✨ Click the picture that matches the word! Combo = Bonus! ✨"; }, duration);
+        }
+        
+        function fullReset() {
+            hideVictoryScreen();
+            gameActive = true;
+            currentScore = 0;
+            correctAnswers = 0;
+            combo = 0;
+            maxCombo = 0;
+            items = [];
+            if (allWords.length === 0) resetToDefault();
+            if (!wordLibrary[currentTargetWord]) currentTargetWord = allWords[0];
+            updateScoreUI();
+            updateTargetUI();
+            document.getElementById('comboValue').innerText = "0";
+            document.getElementById('messageBox').innerHTML = "✨ Click the picture that matches the word! Combo = Bonus! ✨";
+            stopTimer();
+            document.getElementById('timerDisplay').innerText = "0.0";
+            startTimer();
+            lastTargetSpawnTime = Date.now();
+            drawCanvas();
+            if (spawnInterval) clearInterval(spawnInterval);
+            if (guaranteeTimer) clearInterval(guaranteeTimer);
+            startSpawning();
+            startGuaranteeCheck();
+        }
+        
+        function setMode(mode) {
+            currentMode = mode;
+            if (mode === "slow") { MAX_ITEMS = 12; showMessage("🐢 SLOW MODE activated!", 1500); }
+            else if (mode === "fast") { MAX_ITEMS = 20; showMessage("⚡ CRAZY MODE activated!", 1500); }
+            else { MAX_ITEMS = 15; showMessage("🎯 NORMAL MODE", 1000); }
+            fullReset();
+        }
+        
+        function resizeCanvas() {
+            let container = document.querySelector('.gameplay-area');
+            canvas.width = (container.clientWidth - 8) || 800;
+            canvas.height = 420;
+            drawCanvas();
+        }
+        
+        // TEACHER PANEL
+        const teacherBtn = document.getElementById('teacherBtn');
+        const teacherOverlay = document.getElementById('teacherOverlay');
+        const closeTeacherBtn = document.getElementById('closeTeacherBtn');
+        const loginTeacherBtn = document.getElementById('loginTeacherBtn');
+        const teacherLoginArea = document.getElementById('teacherLoginArea');
+        const teacherContentArea = document.getElementById('teacherContentArea');
+        const loginError = document.getElementById('loginError');
+        const teacherPassword = document.getElementById('teacherPassword');
+        
+        function showTeacherPanel() {
+            teacherOverlay.classList.add('show');
+            teacherPassword.value = '';
+            loginError.innerHTML = '';
+            teacherLoginArea.style.display = 'block';
+            teacherContentArea.style.display = 'none';
+        }
+        
+        function hideTeacherPanel() {
+            teacherOverlay.classList.remove('show');
+        }
+        
+        function loginTeacher() {
+            if (teacherPassword.value === TEACHER_PASSWORD) {
+                teacherLoginArea.style.display = 'none';
+                teacherContentArea.style.display = 'block';
+                loginError.innerHTML = '';
+                updateWordListUI();
+            } else {
+                loginError.innerHTML = '❌ Wrong password! Try "teacher123"';
+            }
+        }
+        
+        // EVENT LISTENERS
+        teacherBtn.addEventListener('click', showTeacherPanel);
+        closeTeacherBtn.addEventListener('click', hideTeacherPanel);
+        loginTeacherBtn.addEventListener('click', loginTeacher);
+        teacherPassword.addEventListener('keypress', (e) => { if(e.key === 'Enter') loginTeacher(); });
+        
+        document.getElementById('playAgainBtn').addEventListener('click', () => { hideVictoryScreen(); fullReset(); });
+        document.getElementById('candyRainBtn').addEventListener('click', () => candyRain(10));
+        document.getElementById('urgentBtn').addEventListener('click', spawnUrgentItem);
+        document.getElementById('resetBtn').addEventListener('click', fullReset);
+        document.getElementById('easyBtn').addEventListener('click', () => setMode("slow"));
+        document.getElementById('fastBtn').addEventListener('click', () => setMode("fast"));
+        document.getElementById('setTargetBtn').addEventListener('click', () => setTargetWord(document.getElementById('targetWordInput').value));
+        document.getElementById('resetDefaultBtn').addEventListener('click', resetToDefault);
+        document.getElementById('clearAllBtn').addEventListener('click', clearAllWords);
+        
+        // IMAGE UPLOAD
+        let pendingImageBase64 = null;
+        const uploadArea = document.getElementById('imageUploadArea');
+        const fileInput = document.getElementById('imageFileInput');
+        const previewDiv = document.getElementById('imagePreview');
+        const previewImg = document.getElementById('previewImg');
+        
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.style.borderColor = '#ff6600'; });
+        uploadArea.addEventListener('dragleave', () => uploadArea.style.borderColor = '#ffaa66');
+        uploadArea.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#ffaa66';
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                pendingImageBase64 = await resizeAndGetBase64(file);
+                previewImg.src = pendingImageBase64;
+                previewDiv.style.display = 'block';
+                showMessage(`✅ Picture loaded! Add the word.`, 1000);
+            }
+        });
+        fileInput.addEventListener('change', async (e) => {
+            if (e.target.files[0]) {
+                pendingImageBase64 = await resizeAndGetBase64(e.target.files[0]);
+                previewImg.src = pendingImageBase64;
+                previewDiv.style.display = 'block';
+                showMessage(`✅ Picture loaded! Add the word.`, 1000);
+            }
+        });
+        document.getElementById('addWordBtn').addEventListener('click', async () => {
+            const word = document.getElementById('newWordInput').value;
+            if (!word) { showMessage("⚠️ Enter a word!", 1000); return; }
+            await addNewWord(word, pendingImageBase64);
+            document.getElementById('newWordInput').value = '';
+            if (pendingImageBase64) { pendingImageBase64 = null; previewDiv.style.display = 'none'; previewImg.src = ''; fileInput.value = ''; }
+        });
+        
+        canvas.addEventListener('click', handleCanvasClick);
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleCanvasClick({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY, touches: null }); });
+        window.addEventListener('resize', () => { resizeCanvas(); drawCanvas(); });
+        
+        // INITIALIZE
+        if (!loadFromLocalStorage()) { preloadAllImages(); saveToLocalStorage(); }
+        updateWordListUI();
+        resizeCanvas();
+        fullReset();
+        gameLoop();
+    })();
+</script>
+</body>
+</html>
